@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="en" class="h-full scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evanta — Events & Travel Organizer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1b3a2d;
+      --bg-2: #2d5e45;
+      --bg-3: #3d7a5c;
+      --surface: #ffffff;
+      --surface-soft: #f2f1ee;
+      --page: #fafaf8;
+      --text: #1b3a2d;
+      --text-soft: #6b7c73;
+      --accent: #e8c97a;
+      --border: #e7e4dd;
+      --danger: #c33;
+      --success: #138a4f;
+      --shadow: 0 20px 60px rgba(0,0,0,.14);
+    }
+
+    html, body { height: 100%; margin: 0; }
+    body {
+      box-sizing: border-box;
+      background: var(--page);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: inherit; }
+    .font-display { font-family: 'Playfair Display', serif; }
+
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    @media (max-width: 640px) {
+      .portfolio-grid {
+        grid-template-columns: 1fr;
+        gap: .875rem;
+      }
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .65s ease, transform .65s ease;
+    }
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chat-bubble {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+    }
+    .chat-window {
+      position: fixed;
+      bottom: 90px;
+      right: 24px;
+      width: 360px;
+      max-height: 520px;
+      z-index: 1000;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      transition: all .3s cubic-bezier(.4,0,.2,1);
+      transform-origin: bottom right;
+      background: #fff;
+    }
+    .chat-window.hidden-chat {
+      opacity: 0;
+      transform: scale(.88);
+      pointer-events: none;
+    }
+    @media (max-width: 640px) {
+      .chat-window { width: calc(100% - 32px); right: 16px; bottom: 80px; }
+      .chat-bubble { right: 16px; bottom: 16px; }
+    }
+
+    .service-card,
+    .review-card,
+    .dashboard-card,
+    .user-card {
+      transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+    }
+    .service-card:hover,
+    .review-card:hover,
+    .user-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.1);
+    }
+
+    .portfolio-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      cursor: pointer;
+      aspect-ratio: 4/3;
+      background: #e8e6e0;
+    }
+    .portfolio-item img,
+    .portfolio-item video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .45s ease;
+      display: block;
+    }
+    .portfolio-item:hover img,
+    .portfolio-item:hover video { transform: scale(1.06); }
+    .portfolio-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 40%, rgba(0,0,0,.72));
+      opacity: 0;
+      transition: opacity .28s ease;
+      display: flex;
+      align-items: flex-end;
+      padding: 1.25rem;
+    }
+    .portfolio-item:hover .portfolio-overlay,
+    .portfolio-item:focus-within .portfolio-overlay { opacity: 1; }
+
+    .nav-link { position: relative; }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--accent);
+      transition: width .25s ease;
+    }
+    .nav-link:hover::after,
+    .nav-link.active::after { width: 100%; }
+
+    .upload-zone {
+      border: 2px dashed #c5c3bd;
+      border-radius: 16px;
+      padding: 2.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s ease;
+    }
+    .upload-zone:hover { transform: scale(1.01); }
+    .upload-zone.dragover {
+      border-style: solid;
+      background: rgba(255,255,255,.9) !important;
+      border-color: var(--bg) !important;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(0,0,0,.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s ease;
+      padding: 1rem;
+    }
+    .lightbox.active { opacity: 1; pointer-events: auto; }
+    .lightbox img,
+    .lightbox video {
+      max-width: 90%;
+      max-height: 85%;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .hidden-safe { display: none !important; }
+  </style>
+</head>
+<body class="h-full overflow-auto scroll-smooth" style="background: var(--page);">
+  <!-- NAV -->
+  <nav id="main-nav" style="background:rgba(250,250,248,.9);backdrop-filter:blur(12px);" class="fixed top-0 left-0 w-full z-50 border-b border-neutral-200/60">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+      <a href="#hero" id="nav-logo" class="font-display font-bold text-xl" style="color:var(--text);">Evanta</a>
+
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#services" class="nav-link text-sm font-medium" style="color:var(--text-soft);">Services</a>
+        <a href="#portfolio" class="nav-link text-sm font-medium" style="color:var(--text-soft);">Portfolio</a>
+        <a href="#reviews" class="nav-link text-sm font-medium" style="color:var(--text-soft);">Reviews</a>
+        <a href="#about" class="nav-link text-sm font-medium" style="color:var(--text-soft);">About</a>
+        <a href="#contact" class="nav-link text-sm font-medium" style="color:var(--text-soft);">Contact</a>
+
+        <div id="nav-guest" class="flex items-center gap-3">
+          <a href="#contact" id="nav-cta" class="px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-all hover:opacity-90" style="background:var(--bg);">Get a Quote</a>
+          <button type="button" id="nav-login-btn" class="px-4 py-2 rounded-full text-sm font-medium transition-all" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;">Login</button>
+        </div>
+
+        <div id="nav-admin" class="hidden items-center gap-3">
+          <span id="nav-role-badge" class="text-xs font-semibold px-3 py-1 rounded-full" style="background:#E8F5EE;color:var(--text);">Admin</span>
+          <button type="button" id="messages-btn" class="px-4 py-2 rounded-full text-sm font-medium transition-all" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;"><i data-lucide="message-square" class="w-4 h-4 inline mr-1"></i>Messages</button>
+          <button type="button" id="users-mgmt-btn" class="px-4 py-2 rounded-full text-sm font-medium transition-all hidden" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;"><i data-lucide="users" class="w-4 h-4 inline mr-1"></i>Users</button>
+          <button type="button" id="change-password-open-btn" class="px-4 py-2 rounded-full text-sm font-medium transition-all" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;"><i data-lucide="key" class="w-4 h-4 inline mr-1"></i>Password</button>
+          <button type="button" id="logout-btn" class="px-4 py-2 rounded-full text-sm font-medium transition-all" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;">Logout</button>
+        </div>
+      </div>
+
+      <button id="mobile-menu-btn" class="md:hidden p-2" type="button" aria-label="Open menu">
+        <i data-lucide="menu" style="color:var(--text);" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden px-5 pb-5 flex flex-col gap-3">
+      <a href="#services" class="text-sm font-medium py-2" style="color:var(--text-soft);">Services</a>
+      <a href="#portfolio" class="text-sm font-medium py-2" style="color:var(--text-soft);">Portfolio</a>
+      <a href="#reviews" class="text-sm font-medium py-2" style="color:var(--text-soft);">Reviews</a>
+      <a href="#about" class="text-sm font-medium py-2" style="color:var(--text-soft);">About</a>
+      <a href="#contact" class="text-sm font-medium py-2" style="color:var(--text-soft);">Contact</a>
+      <div class="pt-3 flex flex-col gap-2" id="mobile-auth-area">
+        <button type="button" id="mobile-login-btn" class="w-full px-4 py-2 rounded-full text-sm font-medium" style="background:var(--bg);color:#FFF;">Login</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md" onclick="event.stopPropagation()">
+      <div class="p-6">
+        <button type="button" id="auth-close-btn" class="float-right"><i data-lucide="x" class="w-5 h-5" style="color:#999;"></i></button>
+        <h2 id="auth-title" class="font-display text-2xl font-bold mb-1" style="color:var(--text);">Login</h2>
+        <p id="auth-subtitle" class="text-xs mb-6" style="color:#999;">Sign in to manage your portfolio</p>
+
+        <form id="auth-form" class="space-y-4">
+          <div id="login-fields" class="space-y-4">
+            <div>
+              <label for="auth-username" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Username</label>
+              <input id="auth-username" type="text" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Your username" />
+            </div>
+            <div>
+              <label for="auth-password" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Password</label>
+              <input id="auth-password" type="password" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" />
+            </div>
+          </div>
+
+          <div id="signup-fields" class="hidden space-y-4">
+            <div>
+              <label for="signup-username" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Username</label>
+              <input id="signup-username" type="text" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Choose a username" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="signup-fullname" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Full Name</label>
+                <input id="signup-fullname" type="text" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="First & Last" />
+              </div>
+              <div>
+                <label for="signup-nickname" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Nickname</label>
+                <input id="signup-nickname" type="text" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Display name" />
+              </div>
+            </div>
+            <div>
+              <label for="signup-email" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Email Address <span style="color:var(--danger);">*</span></label>
+              <input id="signup-email" type="email" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="your@email.com" />
+            </div>
+            <div>
+              <label for="signup-phone" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Phone Number</label>
+              <input id="signup-phone" type="tel" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="+1 (555) 000-0000" />
+            </div>
+            <div>
+              <label for="signup-password" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Password</label>
+              <input id="signup-password" type="password" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" />
+            </div>
+            <div>
+              <label for="signup-confirm-password" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Confirm Password</label>
+              <input id="signup-confirm-password" type="password" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" />
+            </div>
+          </div>
+
+          <div id="auth-error" class="hidden text-xs p-3 rounded-lg" style="background:#FEE;color:var(--danger);">Error message</div>
+          <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-full font-semibold text-sm transition-all" style="background:var(--bg);color:#FFF;">Login</button>
+          <p id="auth-toggle" class="text-center text-xs mt-4" style="color:#999;">Don't have an account? <button type="button" id="auth-toggle-btn" class="font-semibold underline" style="color:var(--text);background:none;border:none;cursor:pointer;">Sign up</button></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section id="hero" class="w-full pt-28 pb-20 px-5" style="background:linear-gradient(165deg, var(--bg) 0%, var(--bg-2) 55%, var(--bg-3) 100%); min-height:540px; display:flex; align-items:center;">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="max-w-2xl fade-up">
+        <span class="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase mb-6" style="background:rgba(255,255,255,.15);color:var(--accent);">Events · Forums · Travel</span>
+        <h1 id="hero-title" class="font-display text-4xl md:text-6xl font-bold leading-tight mb-5 text-white">Crafting Moments That Matter</h1>
+        <p id="hero-subtitle" class="text-lg md:text-xl mb-8" style="color:rgba(255,255,255,.8);">From grand celebrations to exclusive business forums and curated travel experiences — we bring your vision to life with elegance and precision.</p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#portfolio" class="px-7 py-3.5 rounded-full font-semibold transition-all hover:scale-105" style="background:var(--accent);color:var(--text);">View Our Work</a>
+          <a href="#contact" class="px-7 py-3.5 rounded-full font-semibold border-2 transition-all hover:scale-105 text-white" style="border-color:rgba(255,255,255,.4);">Let's Talk</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="services" class="w-full py-20 px-5">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-14 fade-up">
+        <span class="text-xs font-semibold tracking-wider uppercase" style="color:var(--accent);">What We Do</span>
+        <h2 class="font-display text-3xl md:text-4xl font-bold mt-2" style="color:var(--text);">Our Services</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="service-card fade-up rounded-2xl p-8" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="w-14 h-14 rounded-xl flex items-center justify-center mb-5" style="background:#E8F5EE;"><i data-lucide="party-popper" class="w-7 h-7" style="color:var(--text);"></i></div>
+          <h3 class="font-display text-xl font-semibold mb-3" style="color:var(--text);">Events & Parties</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-soft);">Weddings, corporate galas, birthdays, themed parties — meticulously planned and flawlessly executed with creative flair.</p>
+        </div>
+        <div class="service-card fade-up rounded-2xl p-8" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="w-14 h-14 rounded-xl flex items-center justify-center mb-5" style="background:#FFF8E8;"><i data-lucide="briefcase" class="w-7 h-7" style="color:#B8961F;"></i></div>
+          <h3 class="font-display text-xl font-semibold mb-3" style="color:var(--text);">Business Forums</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-soft);">Conferences, seminars, and networking events with professional staging, AV coordination, and seamless logistics.</p>
+        </div>
+        <div class="service-card fade-up rounded-2xl p-8" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="w-14 h-14 rounded-xl flex items-center justify-center mb-5" style="background:#EEF0FA;"><i data-lucide="plane" class="w-7 h-7" style="color:#3D4A8A;"></i></div>
+          <h3 class="font-display text-xl font-semibold mb-3" style="color:var(--text);">Travel Experiences</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-soft);">Curated group tours, incentive trips, and destination events with handpicked accommodations and unique itineraries.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PORTFOLIO -->
+  <section id="portfolio" class="w-full py-20 px-5" style="background:var(--surface-soft);">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-6 fade-up">
+        <span class="text-xs font-semibold tracking-wider uppercase" style="color:var(--accent);">Our Work</span>
+        <h2 class="font-display text-3xl md:text-4xl font-bold mt-2" style="color:var(--text);">Portfolio & Gallery</h2>
+        <p class="mt-3 text-sm" style="color:var(--text-soft);" id="portfolio-subtitle">View our collection of beautiful events</p>
+      </div>
+
+      <div id="admin-portfolio-controls" class="hidden mb-6">
+        <div class="text-center mb-4">
+          <p class="text-sm font-semibold mb-3" style="color:var(--text);">Drag & drop or click below to upload photos and videos showcasing your events.</p>
+        </div>
+        <div id="upload-zone" class="upload-zone mb-6" style="border-color:#C5C3BD;background:rgba(255,255,255,.5);">
+          <i data-lucide="upload-cloud" class="w-10 h-10 mx-auto mb-3" style="color:var(--text);"></i>
+          <p class="font-semibold text-sm" style="color:var(--text);">Drop images or videos here, or click to upload</p>
+          <p class="text-xs mt-1" style="color:#9A9890;">Supports JPG, PNG, GIF, MP4, WebM — max 50MB each</p>
+          <input type="file" id="file-input" class="hidden" multiple accept="image/*,video/*" />
+        </div>
+        <div id="category-selector" class="hidden mb-6 text-center">
+          <p class="text-sm font-medium mb-2" style="color:var(--text);">Choose a category for your upload:</p>
+          <div class="flex justify-center gap-2 flex-wrap">
+            <button type="button" class="category-btn px-4 py-2 rounded-full text-sm font-medium" style="background:var(--text);color:#FFF;" data-category="events">Events</button>
+            <button type="button" class="category-btn px-4 py-2 rounded-full text-sm font-medium" style="background:var(--text);color:#FFF;" data-category="forums">Forums</button>
+            <button type="button" class="category-btn px-4 py-2 rounded-full text-sm font-medium" style="background:var(--text);color:#FFF;" data-category="travel">Travel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mb-6 hidden" id="guest-portfolio-notice">
+        <p class="text-sm" style="color:var(--text-soft);">Login to upload media and manage the gallery.</p>
+      </div>
+
+      <div class="flex justify-center gap-2 mb-8 flex-wrap" id="portfolio-filter-bar">
+        <button type="button" class="filter-btn active-filter px-4 py-2 rounded-full text-sm font-medium transition-all" data-filter="all" style="background:var(--text);color:#FFF;">All</button>
+        <button type="button" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all" data-filter="events" style="background:#FFF;color:var(--bg-2);">Events</button>
+        <button type="button" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all" data-filter="forums" style="background:#FFF;color:var(--bg-2);">Forums</button>
+        <button type="button" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all" data-filter="travel" style="background:#FFF;color:var(--bg-2);">Travel</button>
+      </div>
+
+      <div id="portfolio-grid" class="portfolio-grid"></div>
+      <p id="empty-portfolio" class="text-center py-12 text-sm" style="color:#9A9890;">Gallery coming soon... ✨</p>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section id="reviews" class="w-full py-20 px-5">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-14 fade-up">
+        <span class="text-xs font-semibold tracking-wider uppercase" style="color:var(--accent);">Social Proof</span>
+        <h2 class="font-display text-3xl md:text-4xl font-bold mt-2" style="color:var(--text);">What Our Clients Say</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="review-card fade-up rounded-2xl p-7" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="flex gap-1 mb-3"><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i></div>
+          <p class="text-sm leading-relaxed mb-5" style="color:var(--text-soft);">"Evanta transformed our corporate gala into an unforgettable evening. Their attention to detail was impeccable, and the team's professionalism was exceptional."</p>
+          <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" style="background:var(--text);">S</div><div><p class="text-sm font-semibold" style="color:var(--text);">Sarah Mitchell</p><p class="text-xs" style="color:#999;">CEO, Tech Innovations Inc.</p></div></div>
+        </div>
+        <div class="review-card fade-up rounded-2xl p-7" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="flex gap-1 mb-3"><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i></div>
+          <p class="text-sm leading-relaxed mb-5" style="color:var(--text-soft);">"Our destination wedding in Bali was absolutely magical thanks to Evanta. They handled every detail, from accommodations to the ceremony itself."</p>
+          <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" style="background:var(--text);">M</div><div><p class="text-sm font-semibold" style="color:var(--text);">Marcus & Emma</p><p class="text-xs" style="color:#999;">Newlyweds</p></div></div>
+        </div>
+        <div class="review-card fade-up rounded-2xl p-7" style="background:var(--surface);border:1px solid #EEE;">
+          <div class="flex gap-1 mb-3"><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i><i data-lucide="star" class="w-5 h-5 fill-current" style="color:var(--accent);"></i></div>
+          <p class="text-sm leading-relaxed mb-5" style="color:var(--text-soft);">"Our annual industry conference with 500+ attendees ran flawlessly. The team's coordination and problem-solving skills were outstanding."</p>
+          <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" style="background:var(--text);">J</div><div><p class="text-sm font-semibold" style="color:var(--text);">James Rodriguez</p><p class="text-xs" style="color:#999;">Event Director, Global Summit</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="w-full py-20 px-5">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div class="fade-up">
+          <span class="text-xs font-semibold tracking-wider uppercase" style="color:var(--accent);">Who We Are</span>
+          <h2 id="about-title" class="font-display text-3xl md:text-4xl font-bold mt-2 mb-5" style="color:var(--text);">Creating Unforgettable Experiences Since 2015</h2>
+          <p id="about-text" class="leading-relaxed mb-6" style="color:var(--text-soft);">We are a passionate team of event planners, travel designers, and creative strategists dedicated to turning your ideas into extraordinary realities. With hundreds of successful events across three continents, we combine meticulous planning with creative innovation.</p>
+          <div class="grid grid-cols-3 gap-4">
+            <div class="text-center p-4 rounded-xl" style="background:var(--surface-soft);"><div class="font-display text-2xl font-bold" style="color:var(--text);">500+</div><div class="text-xs mt-1" style="color:var(--text-soft);">Events</div></div>
+            <div class="text-center p-4 rounded-xl" style="background:var(--surface-soft);"><div class="font-display text-2xl font-bold" style="color:var(--text);">30+</div><div class="text-xs mt-1" style="color:var(--text-soft);">Countries</div></div>
+            <div class="text-center p-4 rounded-xl" style="background:var(--surface-soft);"><div class="font-display text-2xl font-bold" style="color:var(--text);">98%</div><div class="text-xs mt-1" style="color:var(--text-soft);">Satisfaction</div></div>
+          </div>
+        </div>
+        <div class="fade-up rounded-2xl overflow-hidden" style="background:linear-gradient(135deg,var(--bg),var(--bg-2));aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;">
+          <div class="text-center p-8"><div class="text-6xl mb-4">🎉</div><p class="font-display text-xl font-semibold text-white">Bringing Visions to Life</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="w-full py-20 px-5" style="background:var(--bg);">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-12 fade-up"><span class="text-xs font-semibold tracking-wider uppercase" style="color:var(--accent);">Get In Touch</span><h2 class="font-display text-3xl md:text-4xl font-bold mt-2 text-white">Let's Plan Something Amazing</h2></div>
+      <div class="grid md:grid-cols-2 gap-10">
+        <div class="fade-up">
+          <form id="contact-form" class="space-y-4">
+            <div><label for="cf-name" class="block text-sm font-medium mb-1.5" style="color:rgba(255,255,255,.7);">Full Name</label><input id="cf-name" type="text" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:rgba(255,255,255,.1);color:#FFF;border:1px solid rgba(255,255,255,.15);" placeholder="Your name" /></div>
+            <div><label for="cf-email" class="block text-sm font-medium mb-1.5" style="color:rgba(255,255,255,.7);">Email</label><input id="cf-email" type="email" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:rgba(255,255,255,.1);color:#FFF;border:1px solid rgba(255,255,255,.15);" placeholder="your@email.com" /></div>
+            <div><label for="cf-type" class="block text-sm font-medium mb-1.5" style="color:rgba(255,255,255,.7);">Event Type</label><select id="cf-type" class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:rgba(255,255,255,.1);color:#FFF;border:1px solid rgba(255,255,255,.15);"><option value="" style="color:#333;">Select a service</option><option value="event" style="color:#333;">Event / Party</option><option value="forum" style="color:#333;">Business Forum</option><option value="travel" style="color:#333;">Travel Experience</option><option value="other" style="color:#333;">Other</option></select></div>
+            <div><label for="cf-msg" class="block text-sm font-medium mb-1.5" style="color:rgba(255,255,255,.7);">Message</label><textarea id="cf-msg" rows="4" required class="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none" style="background:rgba(255,255,255,.1);color:#FFF;border:1px solid rgba(255,255,255,.15);" placeholder="Tell us about your event..."></textarea></div>
+            <button type="submit" id="contact-submit-btn" class="w-full py-3.5 rounded-full font-semibold text-sm transition-all hover:opacity-90" style="background:var(--accent);color:var(--text);">Send Message</button>
+            <div id="contact-success" class="hidden text-center py-3 rounded-xl text-sm font-medium" style="background:rgba(232,201,122,.15);color:var(--accent);">✓ Message sent! We'll get back to you within 24 hours.</div>
+          </form>
+        </div>
+        <div class="fade-up space-y-6">
+          <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,.1);"><i data-lucide="mail" class="w-5 h-5" style="color:var(--accent);"></i></div><div><p class="text-sm font-semibold text-white">Email</p><p id="contact-email-display" class="text-sm" style="color:rgba(255,255,255,.6);">hello@evanta.com</p></div></div>
+          <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,.1);"><i data-lucide="phone" class="w-5 h-5" style="color:var(--accent);"></i></div><div><p class="text-sm font-semibold text-white">Phone</p><p id="contact-phone-display" class="text-sm" style="color:rgba(255,255,255,.6);">+1 (555) 234-5678</p></div></div>
+          <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,.1);"><i data-lucide="map-pin" class="w-5 h-5" style="color:var(--accent);"></i></div><div><p class="text-sm font-semibold text-white">Office</p><p id="contact-address-display" class="text-sm" style="color:rgba(255,255,255,.6);">42 Celebration Ave, New York, NY 10001</p></div></div>
+          <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,.1);"><i data-lucide="clock" class="w-5 h-5" style="color:var(--accent);"></i></div><div><p class="text-sm font-semibold text-white">Hours</p><p class="text-sm" style="color:rgba(255,255,255,.6);">Mon–Fri: 9AM – 7PM · Sat: 10AM – 4PM</p></div></div>
+          <div class="flex gap-3 pt-4"><a href="#" class="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background:rgba(255,255,255,.1);"><i data-lucide="instagram" class="w-4 h-4" style="color:#FFF;"></i></a><a href="#" class="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background:rgba(255,255,255,.1);"><i data-lucide="facebook" class="w-4 h-4" style="color:#FFF;"></i></a><a href="#" class="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background:rgba(255,255,255,.1);"><i data-lucide="twitter" class="w-4 h-4" style="color:#FFF;"></i></a><a href="#" class="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background:rgba(255,255,255,.1);"><i data-lucide="linkedin" class="w-4 h-4" style="color:#FFF;"></i></a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="w-full py-8 px-5 text-center" style="background:#152E23;">
+    <p class="text-xs" style="color:rgba(255,255,255,.4);">© <span id="footer-year"></span> <span id="footer-company">Evanta</span>. All rights reserved.</p>
+  </footer>
+
+  <!-- CHAT -->
+  <div class="chat-window hidden-chat" id="chat-window">
+    <div class="flex items-center justify-between px-5 py-4" style="background:var(--bg);">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--accent);color:var(--text);font-weight:700;font-size:14px;">E</div>
+        <div>
+          <p class="text-sm font-semibold text-white">Evanta Chat</p>
+          <p id="chat-operator-info" class="text-xs" style="color:rgba(255,255,255,.6);">We typically reply within minutes</p>
+        </div>
+      </div>
+      <button type="button" id="chat-close-btn" class="p-1"><i data-lucide="x" class="w-5 h-5" style="color:#FFF;"></i></button>
+    </div>
+    <div id="chat-messages" class="p-4 space-y-3 overflow-y-auto" style="background:#FFF;height:300px;"></div>
+    <div class="px-4 py-3 flex gap-2" style="background:#FFF;border-top:1px solid #EEE;"><input id="chat-input" type="text" placeholder="Type a message..." class="flex-1 px-3 py-2.5 rounded-xl text-sm outline-none" style="background:#F5F5F3;color:var(--text);" /><button type="button" id="chat-send-btn" class="px-4 py-2.5 rounded-xl" style="background:var(--bg);"><i data-lucide="send" class="w-4 h-4" style="color:#FFF;"></i></button></div>
+  </div>
+  <button class="chat-bubble w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110" id="chat-open-btn" style="background:var(--bg);" aria-label="Open chat"><i data-lucide="message-circle" class="w-6 h-6" style="color:var(--accent);"></i></button>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox">
+    <button type="button" id="lightbox-close-btn" class="absolute top-6 right-6 p-2" style="color:#FFF;"><i data-lucide="x" class="w-8 h-8"></i></button>
+    <div id="lightbox-content"></div>
+  </div>
+
+  <!-- MESSAGES MODAL -->
+  <div id="messages-modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[600px] flex flex-col" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-200"><h2 class="font-display text-xl font-bold" style="color:var(--text);">Messages</h2><button type="button" id="messages-close-btn"><i data-lucide="x" class="w-5 h-5" style="color:#999;"></i></button></div>
+      <div class="flex-1 overflow-hidden flex">
+        <div class="w-1/3 border-r border-neutral-200 overflow-y-auto"><div id="conversations-list" class="space-y-1 p-3"></div></div>
+        <div class="w-2/3 flex flex-col">
+          <div id="selected-conversation" class="hidden flex-1 flex flex-col">
+            <div class="px-6 py-4 border-b border-neutral-200"><h3 id="conversation-title" class="font-semibold" style="color:var(--text);"></h3><p id="conversation-status" class="text-xs" style="color:#999;"></p></div>
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3" style="background:var(--page);"></div>
+            <div class="px-4 py-3 flex gap-2 border-t border-neutral-200" style="background:#FFF;"><input id="msg-input" type="text" placeholder="Type a message..." class="flex-1 px-3 py-2.5 rounded-xl text-sm outline-none" style="background:#F5F5F3;color:var(--text);" /><button type="button" id="msg-send-btn" class="px-4 py-2.5 rounded-xl" style="background:var(--bg);"><i data-lucide="send" class="w-4 h-4" style="color:#FFF;"></i></button></div>
+          </div>
+          <div id="no-conversation" class="flex-1 flex items-center justify-center text-center"><div><i data-lucide="message-circle" class="w-12 h-12 mx-auto mb-3" style="color:#DDD;"></i><p class="text-sm" style="color:#999;">Select a conversation to start messaging</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS MANAGER -->
+  <div id="users-manager-modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90%] flex flex-col" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-200"><h2 class="font-display text-xl font-bold" style="color:var(--text);">User Management Dashboard</h2><button type="button" id="users-manager-close-btn"><i data-lucide="x" class="w-5 h-5" style="color:#999;"></i></button></div>
+      <div class="flex-1 overflow-auto flex flex-col lg:flex-row gap-4 p-6">
+        <div class="lg:w-1/4 flex flex-col gap-4 pb-4 lg:pb-0 lg:border-r border-neutral-200">
+          <h3 class="font-semibold text-sm" style="color:var(--text);">Add New User</h3>
+          <form id="add-user-form" class="space-y-3">
+            <div><label for="new-username" class="block text-xs font-medium mb-1" style="color:var(--text);">Username</label><input id="new-username" type="text" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Username" /></div>
+            <div><label for="new-fullname" class="block text-xs font-medium mb-1" style="color:var(--text);">Full Name</label><input id="new-fullname" type="text" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="First & Last" /></div>
+            <div><label for="new-nickname" class="block text-xs font-medium mb-1" style="color:var(--text);">Nickname</label><input id="new-nickname" type="text" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Display name" /></div>
+            <div><label for="new-email" class="block text-xs font-medium mb-1" style="color:var(--text);">Email <span style="color:var(--danger);">*</span></label><input id="new-email" type="email" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="user@email.com" /></div>
+            <div><label for="new-phone" class="block text-xs font-medium mb-1" style="color:var(--text);">Phone</label><input id="new-phone" type="tel" class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="+1 (555) 000-0000" /></div>
+            <div><label for="new-password" class="block text-xs font-medium mb-1" style="color:var(--text);">Password</label><input id="new-password" type="password" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Password" /></div>
+            <div><label for="new-role" class="block text-xs font-medium mb-1" style="color:var(--text);">Role</label><select id="new-role" required class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;"><option value="admin">Admin</option><option value="moderator">Moderator</option><option value="operator">Operator (Support)</option><option value="media_uploader">Media Uploader</option></select></div>
+            <button type="submit" id="add-user-btn" class="w-full py-2.5 rounded-lg font-semibold text-sm transition-all text-white" style="background:var(--text);">Add User</button>
+            <div id="add-user-error" class="hidden text-xs p-2 rounded-lg" style="background:#FEE;color:var(--danger);"></div>
+          </form>
+        </div>
+        <div class="lg:w-3/4 flex flex-col gap-4"><h3 class="font-semibold text-sm" style="color:var(--text);">Team Members</h3><div id="users-list" class="space-y-2 overflow-y-auto max-h-[400px]"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT USER -->
+  <div id="edit-permissions-modal" class="hidden fixed inset-0 z-[3000] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-200 sticky top-0 bg-white"><h2 class="font-display text-lg font-bold" style="color:var(--text);">Edit User</h2><button type="button" id="edit-permissions-close-btn"><i data-lucide="x" class="w-5 h-5" style="color:#999;"></i></button></div>
+      <div class="p-6 space-y-6">
+        <div class="pb-4 border-b border-neutral-200"><p class="text-sm font-semibold mb-1" style="color:var(--text);" id="edit-user-name">Username</p><p class="text-xs" style="color:#999;" id="edit-user-role">Current role: Admin</p></div>
+        <div class="pb-4 border-b border-neutral-200" id="user-profile-display"><div class="space-y-2 text-xs"><p><span style="color:var(--text);font-weight:600;">Full Name:</span> <span id="edit-user-fullname">—</span></p><p><span style="color:var(--text);font-weight:600;">Nickname:</span> <span id="edit-user-nickname">—</span></p><p><span style="color:var(--text);font-weight:600;">Email:</span> <span id="edit-user-email">—</span></p><p><span style="color:var(--text);font-weight:600;">Phone:</span> <span id="edit-user-phone">—</span></p></div></div>
+        <div><label class="text-xs font-semibold block mb-3" style="color:var(--text);">Change Password</label><div class="space-y-2"><div><label for="edit-new-password" class="block text-xs mb-1" style="color:#666;">New Password</label><input id="edit-new-password" type="password" class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Enter new password" /></div><div><label for="edit-confirm-password" class="block text-xs mb-1" style="color:#666;">Confirm Password</label><input id="edit-confirm-password" type="password" class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="Confirm password" /></div><p class="text-xs" style="color:#999;">Leave blank to keep current password</p><div id="password-error" class="hidden text-xs p-2 rounded-lg" style="background:#FEE;color:var(--danger);"></div></div></div>
+        <div id="role-change-section" class="hidden pb-4 border-b border-neutral-200"><label class="text-xs font-semibold block mb-3" style="color:var(--text);">Change Role</label><select id="edit-role-select" class="w-full px-3 py-2 rounded-lg text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;"><option value="admin">Admin</option><option value="moderator">Moderator</option><option value="operator">Operator (Support)</option><option value="media_uploader">Media Uploader</option></select></div>
+        <div id="permissions-section" class="hidden pb-4 border-b border-neutral-200"><label class="text-xs font-semibold block mb-3" style="color:var(--text);">Permissions</label><div class="space-y-2" id="permissions-checkboxes"></div></div>
+        <div id="edit-modal-error" class="hidden text-xs p-3 rounded-lg" style="background:#FEE;color:var(--danger);"></div>
+        <div class="flex gap-3 pt-4"><button type="button" id="save-user-edits-btn" class="flex-1 py-2.5 rounded-lg font-semibold text-sm text-white" style="background:var(--text);">Save Changes</button><button type="button" id="cancel-user-edits-btn" class="flex-1 py-2.5 rounded-lg font-semibold text-sm" style="background:var(--surface-soft);color:var(--text);">Cancel</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE OWN PASSWORD -->
+  <div id="change-password-modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-200"><h2 class="font-display text-lg font-bold" style="color:var(--text);">Change Password</h2><button type="button" id="change-password-close-btn"><i data-lucide="x" class="w-5 h-5" style="color:#999;"></i></button></div>
+      <form id="change-password-form" class="p-6 space-y-4">
+        <div><label for="current-password" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Current Password</label><input id="current-password" type="password" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" /></div>
+        <div><label for="new-password-own" class="block text-sm font-medium mb-1.5" style="color:var(--text);">New Password</label><input id="new-password-own" type="password" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" /></div>
+        <div><label for="confirm-password-own" class="block text-sm font-medium mb-1.5" style="color:var(--text);">Confirm Password</label><input id="confirm-password-own" type="password" required class="w-full px-4 py-3 rounded-xl text-sm outline-none" style="background:var(--surface-soft);color:var(--text);border:1px solid #EEE;" placeholder="••••••••" /></div>
+        <div id="own-password-error" class="hidden text-xs p-3 rounded-lg" style="background:#FEE;color:var(--danger);"></div>
+        <button type="submit" id="change-password-btn" class="w-full py-3 rounded-full font-semibold text-sm text-white transition-all" style="background:var(--text);">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let portfolioItems = [];
+    let pendingFiles = [];
+    let currentFilter = 'all';
+    let selectedConversation = null;
+    let guestMessages = [];
+    let allUsers = [];
+    let editingUser = null;
+    let authMode = 'login';
+    let chatOpen = false;
+    let chatInitialized = false;
+    let assignedOperator = null;
+    let replyIndex = 0;
+
+    const rolePermissions = {
+      superadmin: ['manage_users', 'manage_portfolio', 'manage_messages', 'view_analytics', 'delete_admins'],
+      admin: ['manage_portfolio', 'manage_messages', 'view_analytics', 'manage_users_limited'],
+      moderator: ['manage_messages', 'view_analytics'],
+      operator: ['manage_messages'],
+      media_uploader: ['manage_portfolio']
+    };
+
+    const botReplies = [
+      'Thank you for your message! One of our event specialists will follow up with you shortly. In the meantime, is there anything specific you\'d like to know?',
+      'Great question! We\'d love to discuss the details. Could you share a bit more about the type of event and your preferred dates?',
+      'Absolutely! We have extensive experience with that. Let me connect you with the right team member. Can you share your email?',
+      'We appreciate your interest! Our team handles everything from venue selection to day-of coordination. What\'s the occasion?',
+      'Wonderful! We\'ll make it unforgettable. What\'s your estimated guest count and budget range?'
+    ];
+
+    const defaultConfig = {
+      company_name: 'T&M Company',
+      hero_title: 'Crafting Moments That Matter',
+      hero_subtitle: 'From grand celebrations to exclusive business forums and curated travel experiences — we bring your vision to life with elegance and precision.',
+      about_title: 'Creating Unforgettable Experiences Since 2015',
+      about_text: 'We are a passionate team of event planners, travel designers, and creative strategists dedicated to turning your ideas into extraordinary realities. With hundreds of successful events across three continents, we combine meticulous planning with creative innovation.',
+      contact_email: 'hello@evanta.com',
+      contact_phone: '+1 (555) 234-5678',
+      contact_address: '42 Celebration Ave, New York, NY 10001',
+      background_color: '#1B3A2D',
+      surface_color: '#FFFFFF',
+      text_color: '#1B3A2D',
+      accent_color: '#E8C97A',
+      secondary_text_color: '#6B7C73',
+      font_family: 'DM Sans',
+      font_size: 16
+    };
+
+    const escapeHtml = (str = '') => String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function setFooterYear() {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+    }
+
+    function validateEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function savePortfolioToLocal() {
+      localStorage.setItem('evanta_portfolio', JSON.stringify(portfolioItems));
+    }
+
+    function loadPortfolioFromLocal() {
+      try {
+        const raw = localStorage.getItem('evanta_portfolio');
+        portfolioItems = raw ? JSON.parse(raw) : [];
+      } catch {
+        portfolioItems = [];
+      }
+    }
+
+    function loadGuestMessages() {
+      try {
+        const raw = localStorage.getItem('guest_messages');
+        guestMessages = raw ? JSON.parse(raw) : [];
+      } catch {
+        guestMessages = [];
+      }
+    }
+
+    const dataHandler = {
+      onDataChanged(data) {
+        const users = Array.isArray(data) ? data.filter(u => u.role) : [];
+        if (currentUser && currentUser.role !== 'superadmin') {
+          allUsers = users.filter(u => u.role !== 'superadmin');
+        } else {
+          allUsers = users;
+        }
+        if (!document.getElementById('users-manager-modal').classList.contains('hidden')) renderUsersList();
+      }
+    };
+
+    async function initAuth() {
+      if (window.dataSdk?.init) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result?.isOk) console.error('Data SDK init failed');
+      }
+
+      const saved = localStorage.getItem('evanta_user');
+      if (saved) {
+        try {
+          currentUser = JSON.parse(saved);
+        } catch {
+          localStorage.removeItem('evanta_user');
+        }
+      }
+      updateUIForUser();
+    }
+
+    function openAuthModal(mode = 'login') {
+      authMode = mode;
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-form').reset();
+      const isSignup = mode === 'signup';
+      document.getElementById('login-fields').classList.toggle('hidden', isSignup);
+      document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-title').textContent = isSignup ? 'Sign Up' : 'Login';
+      document.getElementById('auth-subtitle').textContent = isSignup ? 'Create a new account' : 'Sign in to manage your portfolio';
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Sign Up' : 'Login';
+      document.getElementById('auth-toggle').innerHTML = isSignup
+        ? 'Already have an account? <button type="button" id="auth-toggle-btn-inline" class="font-semibold underline" style="color:var(--text);background:none;border:none;cursor:pointer;">Login</button>'
+        : 'Don\'t have an account? <button type="button" id="auth-toggle-btn-inline" class="font-semibold underline" style="color:var(--text);background:none;border:none;cursor:pointer;">Sign up</button>';
+      document.getElementById('auth-toggle-btn-inline').addEventListener('click', () => toggleAuthMode());
+      lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function toggleAuthMode() {
+      openAuthModal(authMode === 'login' ? 'signup' : 'login');
+    }
+
+    function showAuthError(msg) {
+      const err = document.getElementById('auth-error');
+      err.textContent = msg;
+      err.classList.remove('hidden');
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      if (authMode === 'signup') {
+        const username = document.getElementById('signup-username').value.trim();
+        const fullName = document.getElementById('signup-fullname').value.trim();
+        const nickname = document.getElementById('signup-nickname').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const phone = document.getElementById('signup-phone').value.trim();
+        const password = document.getElementById('signup-password').value.trim();
+        const confirmPassword = document.getElementById('signup-confirm-password').value.trim();
+
+        if (!username || !fullName || !nickname || !email || !password || !confirmPassword) return showAuthError('Please fill in all required fields');
+        if (!validateEmail(email)) return showAuthError('Please enter a valid email');
+        if (password !== confirmPassword) return showAuthError('Passwords do not match');
+        if (password.length < 6) return showAuthError('Password must be at least 6 characters');
+        if (allUsers.some(u => u.username === username)) return showAuthError('Username already exists');
+        if (allUsers.some(u => u.email === email)) return showAuthError('Email already registered');
+
+        const btn = document.getElementById('auth-submit-btn');
+        btn.textContent = 'Creating account...';
+        btn.disabled = true;
+
+        const newUser = {
+          id: 'user_' + Date.now(),
+          username,
+          fullName,
+          nickname,
+          email,
+          phone,
+          password,
+          role: 'superadmin',
+          emailVerified: 'false',
+          accountStatus: 'active',
+          createdAt: new Date().toISOString(),
+          createdBy: 'self'
+        };
+
+        let ok = false;
+        if (window.dataSdk?.create) {
+          const result = await window.dataSdk.create(newUser);
+          ok = !!result?.isOk;
+        }
+        if (!ok) {
+          allUsers.push({ ...newUser, __backendId: newUser.id });
+        }
+
+        currentUser = newUser;
+        localStorage.setItem('evanta_user', JSON.stringify(currentUser));
+        updateUIForUser();
+        closeAuthModal();
+        btn.textContent = 'Sign Up';
+        btn.disabled = false;
+      } else {
+        const username = document.getElementById('auth-username').value.trim();
+        const password = document.getElementById('auth-password').value.trim();
+        if (!username || !password) return showAuthError('Please fill in all fields');
+
+        const btn = document.getElementById('auth-submit-btn');
+        btn.textContent = 'Logging in...';
+        btn.disabled = true;
+
+        await new Promise(resolve => setTimeout(resolve, 700));
+
+        if (username === 'admin' && password === 'admin123') {
+          currentUser = {
+            id: 'admin',
+            username: 'admin',
+            fullName: 'Administrator',
+            nickname: 'Admin',
+            email: 'admin@evanta.com',
+            phone: '+1 (555) 123-4567',
+            password: 'admin123',
+            role: 'superadmin',
+            emailVerified: 'true',
+            createdAt: new Date().toISOString()
+          };
+        } else {
+          const match = allUsers.find(u => u.username === username && u.password === password);
+          if (!match) {
+            btn.textContent = 'Login';
+            btn.disabled = false;
+            return showAuthError('Invalid credentials. Try: admin / admin123');
+          }
+          currentUser = match;
+        }
+
+        localStorage.setItem('evanta_user', JSON.stringify(currentUser));
+        updateUIForUser();
+        closeAuthModal();
+        btn.textContent = 'Login';
+        btn.disabled = false;
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('evanta_user');
+      updateUIForUser();
+      renderPortfolio();
+    }
+
+    function openUsersManager() {
+      if (!currentUser || currentUser.role !== 'superadmin') return;
+      document.getElementById('users-manager-modal').classList.remove('hidden');
+      document.getElementById('add-user-form').reset();
+      document.getElementById('add-user-error').classList.add('hidden');
+      renderUsersList();
+    }
+
+    function closeUsersManager() {
+      document.getElementById('users-manager-modal').classList.add('hidden');
+    }
+
+    function showAddUserError(msg) {
+      const err = document.getElementById('add-user-error');
+      err.textContent = msg;
+      err.classList.remove('hidden');
+    }
+
+    async function handleAddUser(e) {
+      e.preventDefault();
+      if (!currentUser || currentUser.role !== 'superadmin') return showAddUserError('Only superadmin can add users');
+
+      const username = document.getElementById('new-username').value.trim();
+      const fullName = document.getElementById('new-fullname').value.trim();
+      const nickname = document.getElementById('new-nickname').value.trim();
+      const email = document.getElementById('new-email').value.trim();
+      const phone = document.getElementById('new-phone').value.trim();
+      const password = document.getElementById('new-password').value.trim();
+      const role = document.getElementById('new-role').value;
+
+      if (!username || !fullName || !nickname || !email || !password) return showAddUserError('Please fill in all required fields');
+      if (!validateEmail(email)) return showAddUserError('Enter a valid email');
+      if (allUsers.some(u => u.username === username)) return showAddUserError('Username already exists');
+      if (allUsers.some(u => u.email === email)) return showAddUserError('Email already registered');
+
+      const btn = document.getElementById('add-user-btn');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+
+      const newUser = {
+        id: 'user_' + Date.now(),
+        username,
+        fullName,
+        nickname,
+        email,
+        phone,
+        password,
+        role,
+        emailVerified: 'false',
+        accountStatus: 'active',
+        createdAt: new Date().toISOString(),
+        createdBy: currentUser.username
+      };
+
+      let ok = false;
+      if (window.dataSdk?.create) {
+        const result = await window.dataSdk.create(newUser);
+        ok = !!result?.isOk;
+      }
+      if (!ok) {
+        allUsers.push({ ...newUser, __backendId: newUser.id });
+      }
+
+      document.getElementById('add-user-form').reset();
+      btn.disabled = false;
+      btn.textContent = 'Add User';
+      document.getElementById('add-user-error').classList.add('hidden');
+      renderUsersList();
+    }
+
+    function renderUsersList() {
+      const list = document.getElementById('users-list');
+      const visibleUsers = allUsers.filter(u => u.role !== 'superadmin');
+      if (!visibleUsers.length) {
+        list.innerHTML = '<div class="text-center py-6"><p class="text-xs" style="color:#999;">No team members visible</p></div>';
+        return;
+      }
+
+      const roleColors = { admin:'#E8F5EE', moderator:'#FFF8E8', operator:'#EEF0FA', media_uploader:'#F5F0FB' };
+      list.innerHTML = visibleUsers.map(user => `
+        <div class="user-card flex items-center justify-between p-4 rounded-lg border" style="border-color:#EEE;background:#FAFAF8;">
+          <div class="flex-1">
+            <p class="text-sm font-semibold" style="color:var(--text);">${escapeHtml(user.nickname || user.username)}</p>
+            <p class="text-xs" style="color:#666;">${escapeHtml(user.email || '')}</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap justify-end">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full capitalize" style="background:${roleColors[user.role] || '#EEE'};color:var(--text);">${escapeHtml(user.role.replace(/_/g,' '))}</span>
+            <button type="button" class="edit-user-btn p-1.5 rounded-lg transition-all hover:bg-blue-100" data-id="${escapeHtml(user.__backendId || user.id)}" title="Edit user"><i data-lucide="settings" class="w-4 h-4" style="color:var(--text);"></i></button>
+            <button type="button" class="delete-user-btn p-1.5 rounded-lg transition-all hover:bg-red-100" data-id="${escapeHtml(user.__backendId || user.id)}" title="Delete user"><i data-lucide="trash-2" class="w-4 h-4" style="color:var(--danger);"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.edit-user-btn').forEach(btn => btn.addEventListener('click', () => openEditPermissions(btn.dataset.id)));
+      list.querySelectorAll('.delete-user-btn').forEach(btn => btn.addEventListener('click', () => deleteUser(btn.dataset.id)));
+      lucide.createIcons();
+    }
+
+    function openEditPermissions(userId) {
+      const user = allUsers.find(u => String(u.__backendId || u.id) === String(userId));
+      if (!user) return;
+      editingUser = user;
+      document.getElementById('edit-user-name').textContent = user.username;
+      document.getElementById('edit-user-role').textContent = `Current role: ${user.role.replace(/_/g, ' ')}`;
+      document.getElementById('edit-user-fullname').textContent = user.fullName || '—';
+      document.getElementById('edit-user-nickname').textContent = user.nickname || '—';
+      document.getElementById('edit-user-email').textContent = user.email || '—';
+      document.getElementById('edit-user-phone').textContent = user.phone || '—';
+      document.getElementById('edit-new-password').value = '';
+      document.getElementById('edit-confirm-password').value = '';
+      document.getElementById('edit-modal-error').classList.add('hidden');
+      document.getElementById('password-error').classList.add('hidden');
+
+      const canEditRole = currentUser && (currentUser.role === 'superadmin' || currentUser.role === 'admin');
+      document.getElementById('role-change-section').classList.toggle('hidden', !canEditRole);
+      document.getElementById('permissions-section').classList.toggle('hidden', !canEditRole);
+
+      document.getElementById('edit-role-select').value = user.role;
+      const perms = user.permissions ? JSON.parse(user.permissions) : (rolePermissions[user.role] || []);
+      const permissionsDiv = document.getElementById('permissions-checkboxes');
+      const allPermissions = ['manage_users', 'manage_portfolio', 'manage_messages', 'view_analytics', 'manage_users_limited', 'delete_admins'];
+      permissionsDiv.innerHTML = allPermissions.map(perm => `
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="${perm}" ${perms.includes(perm) ? 'checked' : ''} class="w-4 h-4 rounded" />
+          <span class="text-xs" style="color:var(--text);">${perm.replace(/_/g, ' ')}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('edit-permissions-modal').classList.remove('hidden');
+    }
+
+    function closeEditPermissions() {
+      document.getElementById('edit-permissions-modal').classList.add('hidden');
+      editingUser = null;
+    }
+
+    function showEditModalError(msg) {
+      const err = document.getElementById('edit-modal-error');
+      err.textContent = msg;
+      err.classList.remove('hidden');
+    }
+
+    async function saveUserEdits() {
+      if (!editingUser) return;
+      const newPassword = document.getElementById('edit-new-password').value.trim();
+      const confirmPassword = document.getElementById('edit-confirm-password').value.trim();
+      const newRole = document.getElementById('edit-role-select').value;
+
+      if (newPassword || confirmPassword) {
+        if (!newPassword || !confirmPassword) return showEditModalError('Both password fields are required');
+        if (newPassword !== confirmPassword) return showEditModalError('Passwords do not match');
+        if (newPassword.length < 6) return showEditModalError('Password must be at least 6 characters');
+      }
+
+      const checkedPerms = Array.from(document.querySelectorAll('#permissions-checkboxes input:checked')).map(el => el.value);
+      const updatedUser = {
+        ...editingUser,
+        ...(newPassword ? { password: newPassword } : {}),
+        role: newRole,
+        permissions: JSON.stringify(checkedPerms),
+        lastPasswordChange: new Date().toISOString()
+      };
+
+      let ok = false;
+      if (window.dataSdk?.update) {
+        const result = await window.dataSdk.update(updatedUser);
+        ok = !!result?.isOk;
+      }
+      if (!ok) {
+        allUsers = allUsers.map(u => String(u.__backendId || u.id) === String(updatedUser.__backendId || updatedUser.id) ? updatedUser : u);
+      }
+      closeEditPermissions();
+      renderUsersList();
+    }
+
+    async function deleteUser(userId) {
+      const user = allUsers.find(u => String(u.__backendId || u.id) === String(userId));
+      if (!user) return;
+      if (!confirm(`Delete user "${user.username}"? This cannot be undone.`)) return;
+
+      let ok = false;
+      if (window.dataSdk?.delete) {
+        const result = await window.dataSdk.delete(user);
+        ok = !!result?.isOk;
+      }
+      if (!ok) {
+        allUsers = allUsers.filter(u => String(u.__backendId || u.id) !== String(userId));
+      }
+      renderUsersList();
+    }
+
+    function updateUIForUser() {
+      const isLoggedIn = !!currentUser;
+      const isSuperadmin = currentUser && currentUser.role === 'superadmin';
+      document.getElementById('nav-guest').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('nav-admin').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('users-mgmt-btn').classList.toggle('hidden', !isSuperadmin);
+      document.getElementById('admin-portfolio-controls').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('guest-portfolio-notice').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('portfolio-subtitle').textContent = isLoggedIn
+        ? 'Upload and manage your event media.'
+        : 'View our collection of beautiful events';
+      const mobileAuthArea = document.getElementById('mobile-auth-area');
+      mobileAuthArea.innerHTML = isLoggedIn
+        ? '<button type="button" id="mobile-logout-btn" class="w-full px-4 py-2 rounded-full text-sm font-medium" style="background:var(--bg);color:#FFF;">Logout</button>'
+        : '<button type="button" id="mobile-login-btn" class="w-full px-4 py-2 rounded-full text-sm font-medium" style="background:var(--bg);color:#FFF;">Login</button>';
+      if (isLoggedIn) {
+        document.getElementById('nav-role-badge').textContent = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1).replace(/_/g, ' ');
+      }
+      bindDynamicMobileAuthButtons();
+      loadConversations();
+    }
+
+    function openChangePassword() {
+      if (!currentUser) return openAuthModal('login');
+      document.getElementById('change-password-form').reset();
+      document.getElementById('own-password-error').classList.add('hidden');
+      document.getElementById('change-password-modal').classList.remove('hidden');
+    }
+
+    function closeChangePassword() {
+      document.getElementById('change-password-modal').classList.add('hidden');
+    }
+
+    function showPasswordError(msg) {
+      const err = document.getElementById('own-password-error');
+      err.textContent = msg;
+      err.classList.remove('hidden');
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const currentPassword = document.getElementById('current-password').value.trim();
+      const newPassword = document.getElementById('new-password-own').value.trim();
+      const confirmPassword = document.getElementById('confirm-password-own').value.trim();
+      if (currentPassword !== currentUser.password) return showPasswordError('Current password is incorrect');
+      if (newPassword !== confirmPassword) return showPasswordError('New passwords do not match');
+      if (newPassword.length < 6) return showPasswordError('Password must be at least 6 characters');
+      if (newPassword === currentPassword) return showPasswordError('New password must be different from current password');
+
+      const updatedUser = { ...currentUser, password: newPassword, lastPasswordChange: new Date().toISOString() };
+      let ok = false;
+      if (window.dataSdk?.update) {
+        const result = await window.dataSdk.update(updatedUser);
+        ok = !!result?.isOk;
+      }
+      if (!ok) {
+        allUsers = allUsers.map(u => String(u.__backendId || u.id) === String(updatedUser.__backendId || updatedUser.id) ? updatedUser : u);
+      }
+      currentUser = updatedUser;
+      localStorage.setItem('evanta_user', JSON.stringify(currentUser));
+      closeChangePassword();
+      alert('Password changed successfully!');
+    }
+
+    function loadConversations() {
+      if (!currentUser) {
+        document.getElementById('conversations-list').innerHTML = '';
+        return;
+      }
+      renderConversationsList([]);
+    }
+
+    function renderConversationsList(messages) {
+      const list = document.getElementById('conversations-list');
+      const usernames = new Set();
+      messages.forEach(msg => {
+        const other = msg.from === currentUser.username ? msg.to : msg.from;
+        if (other) usernames.add(other);
+      });
+      if (usernames.size === 0) {
+        list.innerHTML = '<div class="text-center p-4"><p class="text-xs" style="color:#999;">No messages yet</p></div>';
+        return;
+      }
+      list.innerHTML = Array.from(usernames).map(username => `
+        <button type="button" class="conversation-btn w-full text-left px-3 py-2 rounded-lg transition-all hover:bg-neutral-100" data-user="${escapeHtml(username)}" style="border:1px solid transparent;">
+          <p class="text-sm font-medium" style="color:var(--text);">${escapeHtml(username)}</p>
+          <p class="text-xs" style="color:#999;">Click to chat</p>
+        </button>
+      `).join('');
+      list.querySelectorAll('.conversation-btn').forEach(btn => btn.addEventListener('click', () => selectConversation(btn.dataset.user)));
+    }
+
+    function selectConversation(username) {
+      selectedConversation = username;
+      document.getElementById('conversation-title').textContent = username;
+      document.getElementById('conversation-status').textContent = 'Online now';
+      document.getElementById('selected-conversation').classList.remove('hidden');
+      document.getElementById('no-conversation').classList.add('hidden');
+      document.getElementById('messages-container').innerHTML = '';
+      document.getElementById('msg-input').focus();
+    }
+
+    function sendDirectMessage() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text || !selectedConversation) return;
+      const container = document.getElementById('messages-container');
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'flex justify-end';
+      msgDiv.innerHTML = `<div class="px-4 py-2.5 rounded-2xl rounded-br-md text-sm max-w-[80%] text-white" style="background:var(--bg);">${escapeHtml(text)}</div>`;
+      container.appendChild(msgDiv);
+      container.scrollTop = container.scrollHeight;
+      input.value = '';
+    }
+
+    function openMessagesModal() {
+      if (!currentUser) return openAuthModal('login');
+      document.getElementById('messages-modal').classList.remove('hidden');
+      loadConversations();
+    }
+
+    function closeMessagesModal() {
+      document.getElementById('messages-modal').classList.add('hidden');
+      selectedConversation = null;
+      document.getElementById('selected-conversation').classList.add('hidden');
+      document.getElementById('no-conversation').classList.remove('hidden');
+    }
+
+    function toggleMobileMenu(force) {
+      const menu = document.getElementById('mobile-menu');
+      const open = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !open);
+    }
+    function closeMobileMenu() { toggleMobileMenu(false); }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      if (!currentUser) return openAuthModal('login');
+      document.getElementById('upload-zone').classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+      if (!currentUser) return openAuthModal('login');
+      if (!files || files.length === 0) return;
+      pendingFiles = Array.from(files).filter(f => (f.type.startsWith('image/') || f.type.startsWith('video/')) && f.size <= 50 * 1024 * 1024);
+      if (pendingFiles.length === 0) return;
+      document.getElementById('category-selector').classList.remove('hidden');
+    }
+
+    function assignCategory(category) {
+      document.getElementById('category-selector').classList.add('hidden');
+      pendingFiles.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          portfolioItems.unshift({
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            url: e.target.result,
+            type: file.type.startsWith('video/') ? 'video' : 'image',
+            name: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+            category
+          });
+          savePortfolioToLocal();
+          renderPortfolio();
+        };
+        reader.readAsDataURL(file);
+      });
+      pendingFiles = [];
+    }
+
+    function setActiveFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.style.background = active ? 'var(--text)' : '#FFF';
+        btn.style.color = active ? '#FFF' : 'var(--bg-2)';
+      });
+      renderPortfolio();
+    }
+
+    function getFilteredPortfolio() {
+      return currentFilter === 'all' ? portfolioItems : portfolioItems.filter(i => i.category === currentFilter);
+    }
+
+    function renderPortfolio() {
+      const grid = document.getElementById('portfolio-grid');
+      const empty = document.getElementById('empty-portfolio');
+      const filtered = getFilteredPortfolio();
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map((item, i) => `
+        <div class="portfolio-item" data-index="${i}" tabindex="0">
+          ${item.type === 'video'
+            ? `<video src="${item.url}" muted loop preload="metadata"></video>`
+            : `<img src="${item.url}" alt="${escapeHtml(item.name)}" loading="lazy">`}
+          <div class="portfolio-overlay">
+            <div>
+              <p class="text-white font-semibold text-sm capitalize">${escapeHtml(item.name)}</p>
+              <p class="text-xs capitalize" style="color:rgba(255,255,255,.7);">${escapeHtml(item.category)}</p>
+            </div>
+            ${currentUser ? `<button type="button" class="remove-portfolio-btn ml-auto p-2 rounded-full" data-id="${escapeHtml(item.id)}" style="background:rgba(255,255,255,.2);"><i data-lucide="trash-2" class="w-4 h-4" style="color:#FFF;"></i></button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.portfolio-item').forEach(item => {
+        item.addEventListener('click', e => {
+          if (e.target.closest('.remove-portfolio-btn')) return;
+          openLightbox(Number(item.dataset.index));
+        });
+        item.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openLightbox(Number(item.dataset.index));
+          }
+        });
+      });
+
+      grid.querySelectorAll('.remove-portfolio-btn').forEach(btn => btn.addEventListener('click', e => {
+        e.stopPropagation();
+        removePortfolioItem(btn.dataset.id);
+      }));
+      lucide.createIcons();
+    }
+
+    function removePortfolioItem(id) {
+      portfolioItems = portfolioItems.filter(i => String(i.id) !== String(id));
+      savePortfolioToLocal();
+      renderPortfolio();
+    }
+
+    function openLightbox(index) {
+      const filtered = getFilteredPortfolio();
+      const item = filtered[index];
+      if (!item) return;
+      const container = document.getElementById('lightbox-content');
+      container.innerHTML = item.type === 'video'
+        ? `<video src="${item.url}" controls autoplay class="rounded-xl" style="max-width:90%;max-height:85%;" onclick="event.stopPropagation()"></video>`
+        : `<img src="${item.url}" alt="${escapeHtml(item.name)}" class="rounded-xl" style="max-width:90%;max-height:85%;" onclick="event.stopPropagation()">`;
+      document.getElementById('lightbox').classList.add('active');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('lightbox');
+      const vid = lb.querySelector('video');
+      if (vid) vid.pause();
+      lb.classList.remove('active');
+      document.getElementById('lightbox-content').innerHTML = '';
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('contact-submit-btn');
+      btn.textContent = 'Sending...';
+      btn.style.opacity = '0.6';
+      setTimeout(() => {
+        btn.textContent = 'Send Message';
+        btn.style.opacity = '1';
+        document.getElementById('contact-success').classList.remove('hidden');
+        e.target.reset();
+        setTimeout(() => document.getElementById('contact-success').classList.add('hidden'), 4000);
+      }, 900);
+    }
+
+    function getAvailableOperator() {
+      const operators = allUsers.filter(u => u.role === 'operator');
+      return operators[0] || null;
+    }
+
+    function addBotMessage(text) {
+      const container = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'flex gap-2 items-end';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold" style="background:var(--accent);color:var(--text);">E</div>
+        <div class="px-4 py-2.5 rounded-2xl rounded-bl-md text-sm max-w-[80%]" style="background:var(--surface-soft);color:var(--text);">${escapeHtml(text)}</div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      const container = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `<div class="px-4 py-2.5 rounded-2xl rounded-br-md text-sm max-w-[80%] text-white" style="background:var(--bg);">${escapeHtml(text)}</div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function toggleChat(force) {
+      chatOpen = typeof force === 'boolean' ? force : !chatOpen;
+      const w = document.getElementById('chat-window');
+      if (chatOpen) {
+        w.classList.remove('hidden-chat');
+        if (!chatInitialized) {
+          chatInitialized = true;
+          assignedOperator = getAvailableOperator();
+          if (assignedOperator) document.getElementById('chat-operator-info').textContent = `Chatting with ${assignedOperator.nickname || assignedOperator.fullName}`;
+          addBotMessage('Hi there! 👋 Welcome to Evanta. How can we help you plan your next event or trip?');
+        }
+        document.getElementById('chat-input').focus();
+      } else {
+        w.classList.add('hidden-chat');
+      }
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      addUserMessage(text);
+      input.value = '';
+
+      if (!currentUser) {
+        guestMessages.push({ text, timestamp: Date.now(), isUser: true });
+        localStorage.setItem('guest_messages', JSON.stringify(guestMessages));
+      }
+
+      const container = document.getElementById('chat-messages');
+      const typing = document.createElement('div');
+      typing.className = 'flex gap-2 items-end';
+      typing.id = 'typing-indicator';
+      typing.innerHTML = `
+        <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold" style="background:var(--accent);color:var(--text);">E</div>
+        <div class="px-4 py-2.5 rounded-2xl rounded-bl-md text-sm" style="background:var(--surface-soft);color:#999;">typing...</div>`;
+      container.appendChild(typing);
+      container.scrollTop = container.scrollHeight;
+
+      setTimeout(() => {
+        document.getElementById('typing-indicator')?.remove();
+        const reply = botReplies[replyIndex % botReplies.length];
+        addBotMessage(reply);
+        replyIndex++;
+        if (!currentUser) {
+          guestMessages.push({ text: reply, timestamp: Date.now(), isUser: false });
+          localStorage.setItem('guest_messages', JSON.stringify(guestMessages));
+        }
+      }, 900 + Math.random() * 600);
+    }
+
+    function applyConfig(config) {
+      const c = key => config[key] || defaultConfig[key];
+      document.getElementById('nav-logo').textContent = c('company_name');
+      document.getElementById('hero-title').textContent = c('hero_title');
+      document.getElementById('hero-subtitle').textContent = c('hero_subtitle');
+      document.getElementById('about-title').textContent = c('about_title');
+      document.getElementById('about-text').textContent = c('about_text');
+      document.getElementById('contact-email-display').textContent = c('contact_email');
+      document.getElementById('contact-phone-display').textContent = c('contact_phone');
+      document.getElementById('contact-address-display').textContent = c('contact_address');
+      document.getElementById('footer-company').textContent = c('company_name');
+
+      const bg = c('background_color');
+      const surface = c('surface_color');
+      const text = c('text_color');
+      const accent = c('accent_color');
+      const secText = c('secondary_text_color');
+      const font = c('font_family');
+      const baseSize = c('font_size');
+
+      document.documentElement.style.setProperty('--bg', bg);
+      document.documentElement.style.setProperty('--text', text);
+      document.documentElement.style.setProperty('--accent', accent);
+      document.documentElement.style.setProperty('--text-soft', secText);
+      document.documentElement.style.setProperty('--surface', surface);
+
+      document.getElementById('hero').style.background = `linear-gradient(165deg, ${bg} 0%, ${bg}dd 55%, ${bg}aa 100%)`;
+      document.getElementById('nav-cta').style.background = bg;
+      document.getElementById('contact-submit-btn').style.background = accent;
+      document.getElementById('contact-submit-btn').style.color = bg;
+      document.getElementById('contact').style.background = bg;
+      document.body.style.fontFamily = `${font}, DM Sans, sans-serif`;
+      document.querySelectorAll('.font-display').forEach(el => el.style.fontFamily = `Playfair Display, ${font}, serif`);
+      document.getElementById('hero-title').style.fontSize = `${baseSize * 2.8}px`;
+      document.getElementById('hero-subtitle').style.fontSize = `${baseSize * 1.15}px`;
+      document.querySelectorAll('.nav-link').forEach(el => el.style.color = secText);
+      document.querySelectorAll('.service-card h3').forEach(el => el.style.color = text);
+      document.querySelectorAll('.service-card p').forEach(el => el.style.color = secText);
+    }
+
+    function bindDynamicMobileAuthButtons() {
+      document.getElementById('mobile-login-btn')?.addEventListener('click', () => { openAuthModal('login'); closeMobileMenu(); });
+      document.getElementById('mobile-logout-btn')?.addEventListener('click', () => { logout(); closeMobileMenu(); });
+    }
+
+    function observeFadeUps() {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: .12 });
+      document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+    }
+
+    function bindEvents() {
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => toggleMobileMenu());
+      document.querySelectorAll('#mobile-menu a').forEach(link => link.addEventListener('click', closeMobileMenu));
+
+      document.getElementById('nav-login-btn').addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('auth-close-btn').addEventListener('click', closeAuthModal);
+      document.getElementById('auth-toggle-btn').addEventListener('click', toggleAuthMode);
+      document.getElementById('auth-form').addEventListener('submit', handleAuth);
+      document.getElementById('auth-modal').addEventListener('click', e => { if (e.target.id === 'auth-modal') closeAuthModal(); });
+
+      document.getElementById('messages-btn').addEventListener('click', openMessagesModal);
+      document.getElementById('messages-close-btn').addEventListener('click', closeMessagesModal);
+      document.getElementById('messages-modal').addEventListener('click', e => { if (e.target.id === 'messages-modal') closeMessagesModal(); });
+      document.getElementById('msg-send-btn').addEventListener('click', sendDirectMessage);
+      document.getElementById('msg-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendDirectMessage(); });
+
+      document.getElementById('users-mgmt-btn').addEventListener('click', openUsersManager);
+      document.getElementById('users-manager-close-btn').addEventListener('click', closeUsersManager);
+      document.getElementById('users-manager-modal').addEventListener('click', e => { if (e.target.id === 'users-manager-modal') closeUsersManager(); });
+      document.getElementById('add-user-form').addEventListener('submit', handleAddUser);
+
+      document.getElementById('edit-permissions-close-btn').addEventListener('click', closeEditPermissions);
+      document.getElementById('cancel-user-edits-btn').addEventListener('click', closeEditPermissions);
+      document.getElementById('save-user-edits-btn').addEventListener('click', saveUserEdits);
+      document.getElementById('edit-permissions-modal').addEventListener('click', e => { if (e.target.id === 'edit-permissions-modal') closeEditPermissions(); });
+
+      document.getElementById('change-password-open-btn').addEventListener('click', openChangePassword);
+      document.getElementById('change-password-close-btn').addEventListener('click', closeChangePassword);
+      document.getElementById('change-password-modal').addEventListener('click', e => { if (e.target.id === 'change-password-modal') closeChangePassword(); });
+      document.getElementById('change-password-form').addEventListener('submit', handleChangePassword);
+      document.getElementById('logout-btn').addEventListener('click', logout);
+
+      const uploadZone = document.getElementById('upload-zone');
+      const fileInput = document.getElementById('file-input');
+      uploadZone.addEventListener('click', () => fileInput.click());
+      uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+      uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+      uploadZone.addEventListener('drop', handleDrop);
+      fileInput.addEventListener('change', e => handleFiles(e.target.files));
+      document.querySelectorAll('.category-btn').forEach(btn => btn.addEventListener('click', () => assignCategory(btn.dataset.category)));
+      document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', () => setActiveFilter(btn.dataset.filter)));
+
+      document.getElementById('contact-form').addEventListener('submit', handleContactSubmit);
+      document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.id === 'lightbox-close-btn') closeLightbox(); });
+      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
+
+      document.getElementById('chat-open-btn').addEventListener('click', () => toggleChat());
+      document.getElementById('chat-close-btn').addEventListener('click', () => toggleChat(false));
+      document.getElementById('chat-send-btn').addEventListener('click', sendChat);
+      document.getElementById('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeLightbox();
+          closeAuthModal();
+          closeMessagesModal();
+          closeUsersManager();
+          closeEditPermissions();
+          closeChangePassword();
+          closeMobileMenu();
+        }
+      });
+    }
+
+    window.elementSdk?.init({
+      defaultConfig,
+      onConfigChange: async config => applyConfig(config),
+      mapToCapabilities: config => {
+        const c = key => config[key] || defaultConfig[key];
+        function mut(key) {
+          return {
+            get: () => c(key),
+            set: v => { config[key] = v; window.elementSdk.setConfig({ [key]: v }); }
+          };
+        }
+        return {
+          recolorables: [mut('background_color'), mut('surface_color'), mut('text_color'), mut('accent_color'), mut('secondary_text_color')],
+          borderables: [],
+          fontEditable: mut('font_family'),
+          fontSizeable: mut('font_size')
+        };
+      },
+      mapToEditPanelValues: config => {
+        const c = key => config[key] || defaultConfig[key];
+        return new Map([
+          ['company_name', c('company_name')],
+          ['hero_title', c('hero_title')],
+          ['hero_subtitle', c('hero_subtitle')],
+          ['about_title', c('about_title')],
+          ['about_text', c('about_text')],
+          ['contact_email', c('contact_email')],
+          ['contact_phone', c('contact_phone')],
+          ['contact_address', c('contact_address')]
+        ]);
+      }
+    });
+
+    function init() {
+      setFooterYear();
+      loadPortfolioFromLocal();
+      loadGuestMessages();
+      bindEvents();
+      observeFadeUps();
+      renderPortfolio();
+      bindDynamicMobileAuthButtons();
+      lucide.createIcons();
+      initAuth();
+    }
+
+    init();
+  </script>
+</body>
+</html>
